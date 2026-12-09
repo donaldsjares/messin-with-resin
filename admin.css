@@ -102,6 +102,11 @@ body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--cream); c
 .ad-badge-failed { background: #fee2e2; color: #991b1b; }
 .ad-badge-expired { background: #e5e7eb; color: #4b5563; }
 .ad-badge-shipped { background: #dbeafe; color: #1e40af; }
+.ad-badge-new { background: #fce7f3; color: #9d174d; }
+.ad-badge-handled { background: #dcfce7; color: #166534; }
+.ad-badge-archived { background: #e5e7eb; color: #4b5563; }
+.ad-comm-meta { font-size: 12.5px; color: var(--ink-light); margin-bottom: 4px; }
+.ad-comm-details { font-size: 13px; line-height: 1.6; color: var(--ink); white-space: pre-wrap; }
 .ad-order-body { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 20px; }
 .ad-order-h { font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink-light); margin-bottom: 8px; }
 .ad-order-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--ink); }

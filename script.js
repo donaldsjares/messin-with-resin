@@ -1398,12 +1398,29 @@
     };
     if (!validateForm(data)) return;
 
-    // No backend yet — log the payload and show a success state.
-    // Wire this up to a real endpoint / form service once available.
-    console.log('Commission request:', data);
-    els.form.hidden = true;
-    els.formSuccess.hidden = false;
-    toast('🩷', 'Request sent — we\'ll be in touch!');
+    var btn = document.getElementById('mr-form-submit');
+    var prev = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Sending…'; }
+
+    fetch('/api/commissions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (b) { return { ok: res.ok, body: b }; });
+    }).then(function (r) {
+      if (btn) { btn.disabled = false; btn.textContent = prev; }
+      if (!r.ok) {
+        toast('⚠️', (r.body && r.body.error) || 'Could not send — please email info@messinwithresintx.com.');
+        return;
+      }
+      els.form.hidden = true;
+      els.formSuccess.hidden = false;
+      toast('🩷', 'Request sent — we\'ll be in touch!');
+    }).catch(function () {
+      if (btn) { btn.disabled = false; btn.textContent = prev; }
+      toast('⚠️', 'Could not send — please email info@messinwithresintx.com.');
+    });
   }
 
   /* ── Gallery lightbox ── */

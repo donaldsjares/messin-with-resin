@@ -32,6 +32,9 @@
     orders: document.getElementById('ad-orders'),
     ordersRefresh: document.getElementById('ad-orders-refresh'),
     ordersStatus: document.getElementById('ad-orders-status'),
+    comm: document.getElementById('ad-comm'),
+    commRefresh: document.getElementById('ad-comm-refresh'),
+    commStatus: document.getElementById('ad-comm-status'),
     shipSave: document.getElementById('ad-ship-save'),
     shipStatus: document.getElementById('ad-ship-status'),
     optList: document.getElementById('ad-opt-list'),
@@ -250,6 +253,98 @@
 
   el.ordersRefresh.addEventListener('click', loadOrders);
 
+  /* ── Commission requests ── */
+  var COMM_STATUS_LABELS = { 'new': 'New', handled: 'Handled', archived: 'Archived' };
+
+  function setCommStatus(msg, kind) {
+    el.commStatus.textContent = msg || '';
+    el.commStatus.className = 'ad-status' + (kind ? ' is-' + kind : '');
+  }
+
+  function buildCommissionCard(c) {
+    var card = elm('div', 'ad-order');
+    card.setAttribute('data-status', c.status || 'new');
+
+    var head = elm('div', 'ad-order-head');
+    var idWrap = elm('div', 'ad-order-id');
+    idWrap.appendChild(elm('span', null, c.name || 'Request'));
+    idWrap.appendChild(elm('span', 'ad-order-badge ad-badge-' + (c.status || 'new'), COMM_STATUS_LABELS[c.status] || c.status || 'New'));
+    head.appendChild(idWrap);
+    head.appendChild(elm('div', 'ad-order-date', fmtDate(c.createdAt)));
+    card.appendChild(head);
+
+    var body = elm('div', 'ad-order-body');
+
+    // Contact column
+    var contactCol = elm('div', 'ad-order-col');
+    contactCol.appendChild(elm('div', 'ad-order-h', 'Contact'));
+    var cbox = elm('div', 'ad-order-cust');
+    [c.name, c.email, c.phone].forEach(function (t) {
+      if (!t) return;
+      if (cbox.childNodes.length) cbox.appendChild(document.createElement('br'));
+      cbox.appendChild(document.createTextNode(t));
+    });
+    contactCol.appendChild(cbox);
+    body.appendChild(contactCol);
+
+    // Request column
+    var detCol = elm('div', 'ad-order-col');
+    detCol.appendChild(elm('div', 'ad-order-h', 'Request'));
+    if (c.occasion) detCol.appendChild(elm('div', 'ad-comm-meta', 'Occasion: ' + c.occasion));
+    if (c.budget) detCol.appendChild(elm('div', 'ad-comm-meta', 'Budget: ' + c.budget));
+    detCol.appendChild(elm('div', 'ad-comm-details', c.details || ''));
+    body.appendChild(detCol);
+
+    card.appendChild(body);
+
+    // Actions
+    var foot = elm('div', 'ad-order-foot');
+    if (c.status === 'handled') {
+      var reopen = elm('button', 'ad-btn-soft', 'Reopen');
+      reopen.addEventListener('click', function () { setCommissionStatus(c.id, 'new'); });
+      foot.appendChild(reopen);
+    } else {
+      var mark = elm('button', 'ad-btn-soft', 'Mark handled');
+      mark.addEventListener('click', function () { setCommissionStatus(c.id, 'handled'); });
+      foot.appendChild(mark);
+    }
+    card.appendChild(foot);
+    return card;
+  }
+
+  function setCommissionStatus(id, status) {
+    setCommStatus('Saving…', 'info');
+    api('/api/commissions', { method: 'POST', body: JSON.stringify({ id: id, status: status }) })
+      .then(function (r) { return r.json().then(function (b) { return { status: r.status, body: b }; }); })
+      .then(function (res) {
+        if (res.status === 401) { setCommStatus('Session expired — please log in again.', 'err'); show(el.login); el.password.focus(); return; }
+        if (res.status !== 200) { setCommStatus((res.body && res.body.error) || 'Could not update.', 'err'); return; }
+        loadCommissions();
+      }).catch(function () { setCommStatus('Could not update.', 'err'); });
+  }
+
+  function renderCommissions(list) {
+    el.comm.innerHTML = '';
+    if (!list.length) { el.comm.appendChild(elm('div', 'ad-empty', 'No commission requests yet.')); return; }
+    list.forEach(function (c) { el.comm.appendChild(buildCommissionCard(c)); });
+  }
+
+  function loadCommissions() {
+    setCommStatus('Loading…', 'info');
+    api('/api/commissions').then(function (r) {
+      return r.json().then(function (b) { return { status: r.status, body: b }; });
+    }).then(function (res) {
+      if (res.status === 401) { setCommStatus('Session expired — please log in again.', 'err'); show(el.login); el.password.focus(); return; }
+      if (res.status !== 200) { setCommStatus((res.body && res.body.error) || 'Could not load requests.', 'err'); return; }
+      var list = res.body.commissions || [];
+      renderCommissions(list);
+      var open = list.filter(function (c) { return c.status !== 'handled' && c.status !== 'archived'; }).length;
+      setCommStatus(list.length ? (open + ' open · ' + list.length + ' total') : '');
+    }).catch(function () { setCommStatus('Could not load requests.', 'err'); });
+  }
+
+  el.commRefresh.addEventListener('click', loadCommissions);
+
   /* ── Boot ── */
   function boot() {
     api('/api/auth').then(function (r) { return r.json(); }).then(function (s) {
@@ -283,6 +378,7 @@
   function loadEditor() {
     show(el.editor);
     loadOrders();
+    loadCommissions();
     loadSite();
     loadOptions();
     loadProducts();
